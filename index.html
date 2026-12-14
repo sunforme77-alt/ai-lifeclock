@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>AI 라이프클락 · 20문항 수명 시뮬레이터</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --surface: #ffffff;
+      --surface-2: #eef1f7;
+      --text: #141824;
+      --muted: #5f687d;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.12);
+      --good: #059669;
+      --border: #e2e6f0;
+      --shadow: 0 12px 32px rgba(20, 24, 36, 0.08);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0c101b;
+        --surface: #141a29;
+        --surface-2: #1c2438;
+        --text: #f3f6fc;
+        --muted: #9aa5be;
+        --accent: #60a5fa;
+        --accent-soft: rgba(96, 165, 250, 0.15);
+        --good: #34d399;
+        --border: #26314a;
+        --shadow: 0 14px 36px rgba(0, 0, 0, 0.4);
+      }
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 20px 16px calc(40px + env(safe-area-inset-bottom));
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 24px 20px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      font-family: "Do Hyeon", Pretendard, sans-serif;
+      font-size: clamp(26px, 6vw, 34px);
+      line-height: 1.2;
+      margin: 0 0 10px;
+      letter-spacing: -0.02em;
+    }
+
+    .sub {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+      margin: 0 0 20px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      padding: 15px 16px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s ease;
+    }
+
+    .btn-primary:active { transform: scale(0.98); }
+
+    .btn-ghost {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .progress-bar {
+      flex: 1;
+      height: 8px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+
+    .step-num {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .q-title {
+      font-size: 19px;
+      font-weight: 800;
+      line-height: 1.38;
+      margin: 0 0 16px;
+    }
+
+    .opt-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .opt-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      text-align: left;
+      padding: 13px 15px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 14.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+
+    .opt-btn.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .age-box {
+      background: var(--surface-2);
+      border-radius: 16px;
+      padding: 18px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .age-big {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 36px;
+      font-weight: 800;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .nav-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .loading-box {
+      text-align: center;
+      padding: 36px 12px;
+    }
+
+    .spinner {
+      width: 44px;
+      height: 44px;
+      border: 4px solid var(--surface-2);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      margin: 0 auto 16px;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .result-hero {
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      color: #f8fafc;
+      border-radius: 18px;
+      padding: 22px 16px;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    .result-lead {
+      font-size: 13px;
+      color: #cbd5e1;
+      margin-bottom: 6px;
+    }
+
+    .result-date {
+      font-family: "Do Hyeon", Pretendard, sans-serif;
+      font-size: clamp(28px, 6.5vw, 36px);
+      color: #ffffff;
+      margin: 0 0 8px;
+      letter-spacing: -0.01em;
+    }
+
+    .result-remain-sub {
+      font-size: 14px;
+      color: #93c5fd;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .result-clock {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 13px;
+      color: #38bdf8;
+    }
+
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .stat {
+      background: var(--surface-2);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .stat-k { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .stat-v { font-size: 20px; font-weight: 800; }
+    .stat-v.good { color: var(--good); }
+
+    .type-box {
+      background: var(--accent-soft);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 13px;
+      line-height: 1.5;
+      margin-bottom: 14px;
+    }
+
+    .sim-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0 0 8px;
+    }
+
+    .sim-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .sim-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      text-align: left;
+    }
+
+    .sim-item.on {
+      border-color: var(--good);
+      background: rgba(5, 150, 105, 0.14);
+    }
+
+    .sim-delta {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 12px;
+      color: var(--good);
+      white-space: nowrap;
+    }
+
+    .share-box {
+      display: none;
+      margin-top: 10px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      line-height: 1.55;
+      white-space: pre-line;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .monetize-slot {
+      margin-top: 14px;
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      background: var(--surface-2);
+    }
+
+    .disclaimer {
+      margin-top: 14px;
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.5;
+      text-align: center;
+    }
+
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- 시작 화면 -->
+    <section class="card" id="screenIntro">
+      <span class="badge">AI LIFECLOCK · 20문항 정밀 체크</span>
+      <h1>나의 예상 사망 날짜와<br/>잔여 수명은?</h1>
+      <p class="sub">
+        20가지 생활·건강 습관을 하나씩 체크하면, 예상 날짜와 남은 시간을 실시간 카운트다운으로 보여드려요.
+      </p>
+      <button type="button" class="btn-primary" id="startBtn">20문항 설문 시작하기 (약 1분)</button>
+      <p class="disclaimer">* 재미와 건강 관리를 위한 통계 참고용 시뮬레이션이며 의학적 진단이 아닙니다.</p>
+    </section>
+
+    <!-- 설문 화면 -->
+    <section class="card hidden" id="screenQuiz">
+      <div class="progress-wrap">
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        <span class="step-num" id="stepNum">1 / 20</span>
+      </div>
+      <h2 class="q-title" id="qTitle"></h2>
+      <div id="qBody"></div>
+      <div class="nav-row">
+        <button type="button" class="btn-ghost" id="prevBtn">이전</button>
+        <button type="button" class="btn-primary hidden" id="nextBtn" style="flex:1;">다음</button>
+      </div>
+    </section>
+
+    <!-- 분석 중 화면 -->
+    <section class="card hidden" id="screenLoading">
+      <div class="loading-box">
+        <div class="spinner"></div>
+        <h2 style="margin:0 0 8px; font-size:20px;">20가지 습관을 분석하고 있어요...</h2>
+        <p class="sub" style="margin:0;">수면·식습관·운동·스트레스 지표를 종합해 날짜를 계산 중이에요.</p>
+      </div>
+    </section>
+
+    <!-- 결과 화면 -->
+    <section class="card hidden" id="screenResult">
+      <span class="badge">AI 라이프클락 분석 완료</span>
+      <div class="result-hero">
+        <div class="result-lead">당신의 통계상 예상 사망 날짜는</div>
+        <div class="result-date" id="resDate">2060년 05월 18일</div>
+        <div class="result-remain-sub" id="resRemainSub">남은 수명: 약 33년 142일</div>
+        <div class="result-clock" id="resClock">00시간 00분 00초 남음</div>
+      </div>
+
+      <div class="stat-row">
+        <div class="stat">
+          <div class="stat-k">예상 기대수명</div>
+          <div class="stat-v" id="resExpAge">82.4세</div>
+        </div>
+        <div class="stat">
+          <div class="stat-k">습관 보너스</div>
+          <div class="stat-v good" id="resBonus">+0.0년</div>
+        </div>
+      </div>
+
+      <div class="type-box" id="resComment"></div>
+
+      <div class="sim-title">습관을 바꾸면 날짜가 얼마나 미뤄질까요?</div>
+      <div class="sim-list" id="simList">
+        <button type="button" class="sim-item" data-sim="walk">
+          <span>🚶 하루 30분 빠르게 걷기 추가</span>
+          <span class="sim-delta">+1.8년</span>
+        </button>
+        <button type="button" class="sim-item" data-sim="sleep">
+          <span>😴 수면 7~8시간 규칙적으로 유지</span>
+          <span class="sim-delta">+1.2년</span>
+        </button>
+        <button type="button" class="sim-item" data-sim="quit">
+          <span>🚭 금연 · 절주 챌린지 성공</span>
+          <span class="sim-delta">+2.5년</span>
+        </button>
+      </div>
+
+      <div class="nav-row">
+        <button type="button" class="btn-ghost" id="retryBtn">다시 설문하기</button>
+        <button type="button" class="btn-primary" id="shareBtn" style="flex:1;">공유용 결과 텍스트 보기</button>
+      </div>
+      <div class="share-box" id="shareBox"></div>
+
+      <div class="monetize-slot">
+        💡 수익화 슬롯 예시: 수면·건강검진·스마트워치·은퇴설계 제휴 카드 또는 애드센스 배너 위치
+      </div>
+      <p class="disclaimer">* UN·국내 평균 기대수명 통계를 바탕으로 한 참고용 시뮬레이션이며 의학적 진단이 아닙니다.</p>
+    </section>
+  </div>
+
+  <script>
+    const questions = [
+      { key: "gender", title: "1. 성별을 선택해 주세요", type: "choice", options: [
+        { label: "👨 남성", val: "male" },
+        { label: "👩 여성", val: "female" }
+      ]},
+      { key: "age", title: "2. 현재 만 나이는 몇 세인가요?", type: "age" },
+      { key: "sleep", title: "3. 하루 평균 몇 시간 주무시나요?", type: "choice", options: [
+        { label: "😵 5시간 이하 (만성 수면부족)", val: -1.4 },
+        { label: "😪 약 6시간 (조금 부족함)", val: -0.3 },
+        { label: "😴 7~8시간 (가장 이상적)", val: 1.0 },
+        { label: "🛏️ 9시간 이상 (과수면 경향)", val: -0.6 }
+      ]},
+      { key: "sleepReg", title: "4. 잠자리에 들고 일어나는 시간은 규칙적인가요?", type: "choice", options: [
+        { label: "⏰ 거의 매일 비슷하다", val: 0.7 },
+        { label: "📅 평일은 규칙적, 주말엔 몰아잔다", val: -0.2 },
+        { label: "🌙 들쭉날쭉 불규칙하다", val: -0.9 }
+      ]},
+      { key: "exercise", title: "5. 일주일에 땀이 날 만한 운동을 몇 번 하시나요?", type: "choice", options: [
+        { label: "🛋️ 거의 안 함 (주 0회)", val: -1.2 },
+        { label: "🚶 가끔 함 (주 1~2회)", val: 0.7 },
+        { label: "🏃 꾸준히 함 (주 3~4회)", val: 1.6 },
+        { label: "💪 운동 마니아 (주 5회 이상)", val: 2.0 }
+      ]},
+      { key: "steps", title: "6. 하루 평균 걸음 수는 대략 어느 정도인가요?", type: "choice", options: [
+        { label: "🐢 3,000보 미만", val: -0.9 },
+        { label: "🚶 3,000~6,000보", val: 0.1 },
+        { label: "🏃 7,000~10,000보", val: 0.9 },
+        { label: "🔥 10,000보 이상", val: 1.3 }
+      ]},
+      { key: "walkSpeed", title: "7. 평소 걸음 속도는 어떤 편인가요?", type: "choice", options: [
+        { label: "⚡ 또래보다 빠른 편", val: 0.8 },
+        { label: "🙂 보통 속도", val: 0.1 },
+        { label: "🦥 느린 편", val: -0.7 }
+      ]},
+      { key: "sit", title: "8. 하루에 앉아 있는 시간은 얼마나 되나요?", type: "choice", options: [
+        { label: "⚡ 4시간 이하 (계속 움직임)", val: 0.7 },
+        { label: "🪑 5~7시간 (적당함)", val: 0.2 },
+        { label: "💻 8~10시간 (사무·운전 위주)", val: -0.7 },
+        { label: "🪑 10시간 이상 (거의 하루 종일)", val: -1.3 }
+      ]},
+      { key: "smoke", title: "9. 흡연 습관은 어떠신가요?", type: "choice", options: [
+        { label: "🌿 평생 비흡연", val: 0.5 },
+        { label: "🙌 과거에 피웠지만 현재 금연", val: -0.5 },
+        { label: "🚬 현재 흡연 중", val: -4.0 }
+      ]},
+      { key: "drink", title: "10. 음주는 얼마나 자주 하시나요?", type: "choice", options: [
+        { label: "🍵 거의 안 마심", val: 0.4 },
+        { label: "🍺 주 1~2회 가볍게", val: -0.3 },
+        { label: "🍻 주 3회 이상 자주 마심", val: -2.0 }
+      ]},
+      { key: "water", title: "11. 하루에 순수 물(생수·차)을 얼마나 마시나요?", type: "choice", options: [
+        { label: "💧 1.5L 이상 충분히", val: 0.5 },
+        { label: "🥤 1L 내외 보통", val: 0.1 },
+        { label: "☕ 커피 위주, 물은 거의 안 마심", val: -0.4 }
+      ]},
+      { key: "veggie", title: "12. 채소와 과일을 얼마나 자주 드시나요?", type: "choice", options: [
+        { label: "🥗 매일 1~2끼 이상 챙겨 먹음", val: 0.8 },
+        { label: "🍎 가끔 먹음 (주 2~3회)", val: 0.1 },
+        { label: "🥩 거의 안 먹음", val: -0.7 }
+      ]},
+      { key: "junk", title: "13. 야식·가공식품·단 음료는 얼마나 자주 드시나요?", type: "choice", options: [
+        { label: "🌱 거의 안 먹음", val: 0.6 },
+        { label: "🍔 가끔 먹음 (주 1~2회)", val: -0.1 },
+        { label: "🍕 자주 먹음 (주 3회 이상)", val: -1.0 }
+      ]},
+      { key: "bmi", title: "14. 현재 체형은 어느 쪽에 가깝나요?", type: "choice", options: [
+        { label: "✨ 적정 체중 범위", val: 0.7 },
+        { label: "🙂 약간 마르거나 약간 통통함", val: -0.1 },
+        { label: "⚠️ 복부비만·과체중 또는 심한 저체중", val: -1.2 }
+      ]},
+      { key: "checkup", title: "15. 최근 2년 내 건강검진과 치과 관리를 챙기셨나요?", type: "choice", options: [
+        { label: "🩺 정기적으로 둘 다 챙김", val: 0.8 },
+        { label: "📋 건강검진만 가끔 받음", val: 0.2 },
+        { label: "🙈 둘 다 거의 안 받음", val: -0.9 }
+      ]},
+      { key: "family", title: "16. 가족 중 85세 이상 장수하신 분이 계신가요?", type: "choice", options: [
+        { label: "👴 예, 계십니다", val: 1.0 },
+        { label: "🤷 아니요 / 잘 모름", val: 0.0 }
+      ]},
+      { key: "stress", title: "17. 요즘 평소 스트레스 수준은 어떤가요?", type: "choice", options: [
+        { label: "😌 여유롭고 편안한 편", val: 0.8 },
+        { label: "🙂 보통 수준", val: 0.1 },
+        { label: "😫 높고 만성 피로가 있음", val: -1.1 }
+      ]},
+      { key: "social", title: "18. 가족·친구·지인과의 교류는 얼마나 자주 있나요?", type: "choice", options: [
+        { label: "🗣️ 자주 만나고 연락함", val: 0.8 },
+        { label: "📱 가끔 연락함", val: 0.1 },
+        { label: "🏠 혼자 지내는 시간이 대부분", val: -0.8 }
+      ]},
+      { key: "hobby", title: "19. 일주일에 크게 웃거나 몰입하는 취미 시간이 있나요?", type: "choice", options: [
+        { label: "😄 자주 있음", val: 0.6 },
+        { label: "😐 가끔 있음", val: 0.1 },
+        { label: "😶 거의 없음", val: -0.5 }
+      ]},
+      { key: "sun", title: "20. 낮에 햇빛을 쬐며 바깥 공기를 마시는 편인가요?", type: "choice", options: [
+        { label: "☀️ 거의 매일 15분 이상", val: 0.5 },
+        { label: "🌤️ 가끔 나감", val: 0.1 },
+        { label: "🏢 거의 실내에만 있음", val: -0.4 }
+      ]}
+    ];
+
+    const answers = JSON.parse(localStorage.getItem("lc_survey20_answers") || '{"age":45}');
+    const sims = new Set();
+    let step = 0;
+    let targetEndMs = Date.now();
+    let clockTimer = null;
+
+    const screenIntro = document.getElementById("screenIntro");
+    const screenQuiz = document.getElementById("screenQuiz");
+    const screenLoading = document.getElementById("screenLoading");
+    const screenResult = document.getElementById("screenResult");
+
+    function showScreen(target) {
+      [screenIntro, screenQuiz, screenLoading, screenResult].forEach(el => {
+        el.classList.toggle("hidden", el !== target);
+      });
+    }
+
+    document.getElementById("startBtn").addEventListener("click", () => {
+      step = 0;
+      showScreen(screenQuiz);
+      renderStep();
+    });
+
+    document.getElementById("prevBtn").addEventListener("click", () => {
+      if (step > 0) {
+        step--;
+        renderStep();
+      } else {
+        showScreen(screenIntro);
+      }
+    });
+
+    document.getElementById("nextBtn").addEventListener("click", () => {
+      if (step < questions.length - 1) {
+        step++;
+        renderStep();
+      } else {
+        finishSurvey();
+      }
+    });
+
+    function renderStep() {
+      const q = questions[step];
+      document.getElementById("stepNum").textContent = `${step + 1} / ${questions.length}`;
+      document.getElementById("progressFill").style.width = `${((step + 1) / questions.length) * 100}%`;
+      document.getElementById("qTitle").textContent = q.title;
+
+      const body = document.getElementById("qBody");
+      const nextBtn = document.getElementById("nextBtn");
+      body.innerHTML = "";
+
+      if (q.type === "age") {
+        nextBtn.classList.remove("hidden");
+        const age = Number(answers.age || 45);
+        const box = document.createElement("div");
+        box.className = "age-box";
+        box.innerHTML = `<div class="age-big" id="ageDisplay">${age}세</div><input type="range" id="ageInput" min="15" max="85" value="${age}" />`;
+        body.appendChild(box);
+        const slider = box.querySelector("#ageInput");
+        const disp = box.querySelector("#ageDisplay");
+        slider.addEventListener("input", () => {
+          answers.age = Number(slider.value);
+          disp.textContent = `${answers.age}세`;
+          localStorage.setItem("lc_survey20_answers", JSON.stringify(answers));
+        });
+      } else {
+        nextBtn.classList.add("hidden");
+        const list = document.createElement("div");
+        list.className = "opt-list";
+        q.options.forEach(opt => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "opt-btn" + (answers[q.key] === opt.val ? " selected" : "");
+          btn.innerHTML = `<span>${opt.label}</span><span>›</span>`;
+          btn.addEventListener("click", () => {
+            answers[q.key] = opt.val;
+            localStorage.setItem("lc_survey20_answers", JSON.stringify(answers));
+            if (step < questions.length - 1) {
+              step++;
+              renderStep();
+            } else {
+              finishSurvey();
+            }
+          });
+          list.appendChild(btn);
+        });
+        body.appendChild(list);
+      }
+    }
+
+    function finishSurvey() {
+      showScreen(screenLoading);
+      setTimeout(() => {
+        showScreen(screenResult);
+        renderResult();
+      }, 900);
+    }
+
+    function calcResult() {
+      const age = Number(answers.age || 45);
+      const base = answers.gender === "female" ? 87.2 : 81.2;
+
+      let adj = 0;
+      questions.forEach(q => {
+        if (q.key !== "gender" && q.key !== "age") {
+          adj += Number(answers[q.key] || 0);
+        }
+      });
+
+      let simBonus = 0;
+      if (sims.has("walk")) simBonus += 1.8;
+      if (sims.has("sleep")) simBonus += 1.2;
+      if (sims.has("quit")) simBonus += 2.5;
+
+      const expAge = Math.max(age + 2, base + adj + simBonus);
+      const remainYears = Math.max(1, expAge - age);
+      return { age, base, adj, simBonus, expAge, remainYears };
+    }
+
+    function formatKoreanDate(ms) {
+      const d = new Date(ms);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}년 ${m}월 ${day}일`;
+    }
+
+    function renderResult() {
+      const res = calcResult();
+      const msPerYear = 365.2425 * 24 * 3600 * 1000;
+      targetEndMs = Date.now() + res.remainYears * msPerYear;
+
+      document.getElementById("resDate").textContent = formatKoreanDate(targetEndMs);
+      document.getElementById("resExpAge").textContent = res.expAge.toFixed(1) + "세";
+      const totalAdj = res.adj + res.simBonus;
+      document.getElementById("resBonus").textContent = (totalAdj >= 0 ? "+" : "") + totalAdj.toFixed(1) + "년";
+
+      let comment = "";
+      if (res.adj >= 4.0) {
+        comment = "🏆 상위권 건강 루틴! 식단·운동·수면·마음관리까지 아주 탄탄하게 챙기고 계시네요.";
+      } else if (res.adj >= 0) {
+        comment = "🙂 전반적으로 균형이 잡혀 있어요. 아래 습관 체크를 켜서 날짜가 얼마나 뒤로 밀리는지 확인해 보세요!";
+      } else {
+        comment = "⚠️ 몇 가지 습관만 바꿔도 예상 날짜를 수년 이상 뒤로 늦출 수 있어요. 아래에서 직접 체험해 보세요!";
+      }
+      document.getElementById("resComment").textContent = comment;
+
+      tickClock();
+      if (clockTimer) clearInterval(clockTimer);
+      clockTimer = setInterval(tickClock, 1000);
+    }
+
+    function tickClock() {
+      const diff = Math.max(0, targetEndMs - Date.now());
+      const secTotal = Math.floor(diff / 1000);
+      const secPerYear = Math.floor(365.2425 * 24 * 3600);
+      const years = Math.floor(secTotal / secPerYear);
+      const rem = secTotal % secPerYear;
+      const days = Math.floor(rem / 86400);
+      const hours = Math.floor((rem % 86400) / 3600);
+      const mins = Math.floor((rem % 3600) / 60);
+      const secs = rem % 60;
+
+      document.getElementById("resRemainSub").textContent = `남은 수명: ${years}년 ${days}일`;
+      document.getElementById("resClock").textContent =
+        `${String(hours).padStart(2, "0")}시간 ${String(mins).padStart(2, "0")}분 ${String(secs).padStart(2, "0")}초 남음`;
+    }
+
+    document.querySelectorAll(".sim-item").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const k = btn.dataset.sim;
+        if (sims.has(k)) sims.delete(k); else sims.add(k);
+        btn.classList.toggle("on", sims.has(k));
+        renderResult();
+      });
+    });
+
+    document.getElementById("retryBtn").addEventListener("click", () => {
+      sims.clear();
+      document.querySelectorAll(".sim-item").forEach(b => b.classList.remove("on"));
+      document.getElementById("shareBox").style.display = "none";
+      step = 0;
+      showScreen(screenQuiz);
+      renderStep();
+    });
+
+    document.getElementById("shareBtn").addEventListener("click", () => {
+      const res = calcResult();
+      const box = document.getElementById("shareBox");
+      box.textContent =
+        `[AI 라이프클락 20문항 테스트]\n` +
+        `예상 날짜: ${document.getElementById("resDate").textContent}\n` +
+        `(${document.getElementById("resRemainSub").textContent} · 기대수명 ${res.expAge.toFixed(1)}세)`;
+      box.style.display = "block";
+    });
+  </script>
+</body>
+</html>
