@@ -639,6 +639,7 @@
     let targetEndMs = Date.now();
     let clockTimer = null;
     let lastComment = "";
+    let cardWarmed = false;
 
     const SHARE_URL = "https://sunforme77-alt.github.io/ai-lifeclock/";
     const SHARE_HOST = "sunforme77-alt.github.io/ai-lifeclock";
@@ -788,6 +789,19 @@
       tickClock();
       if (clockTimer) clearInterval(clockTimer);
       clockTimer = setInterval(tickClock, 1000);
+
+      if (!cardWarmed) {
+        cardWarmed = true;
+        setTimeout(prewarmCard, 500);
+      }
+    }
+
+    // 결과 화면이 뜨면 카드용 웹폰트 서브셋을 미리 받아 두고, 버리지는 캔버스에 한 번 그려 봅니다.
+    async function prewarmCard() {
+      try {
+        await waitForFonts();
+        drawResultCard(document.createElement("canvas"));
+      } catch (e) { /* 미리 데우기 실패는 무시 */ }
     }
 
     function tickClock() {
@@ -1161,6 +1175,8 @@
 
     async function waitForFonts() {
       if (!document.fonts) return;
+      // 한글 서브셋까지 받아 오려면 샘플 문자를 넘겨야 합니다(넘기지 않으면 라틴만 받고 글자가 겹쳐 보입니다).
+      const sample = '상위권 건강 루틴! 식단·운동·수면·마음관리까지 아주 탄탄하게 챙기고 계시네요. 2072년 08월 27일 90.7세 +9.5년 sunforme77-alt.github.io/ai-lifeclock';
       const specs = [
         '400 118px "Do Hyeon"',
         '500 22px "Noto Sans KR"',
@@ -1170,7 +1186,7 @@
       ];
       const jobs = specs.map(s => {
         try {
-          return document.fonts.load(s);
+          return document.fonts.load(s, sample);
         } catch (e) {
           return Promise.resolve();
         }
