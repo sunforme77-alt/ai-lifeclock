@@ -28,7 +28,7 @@
   <!-- 웹폰트 (미니앱처럼 외부 로딩이 막힌 환경에서는 자동으로 시스템 폰트로 대체됩니다) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;500;600;700;900&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg: #f6f7fb;
@@ -1161,19 +1161,23 @@
 
     async function waitForFonts() {
       if (!document.fonts) return;
-      const load = (fam, spec) => {
+      const specs = [
+        '400 118px "Do Hyeon"',
+        '500 22px "Noto Sans KR"',
+        '600 30px "Noto Sans KR"',
+        '700 34px "Noto Sans KR"',
+        '800 46px "Noto Sans KR"'
+      ];
+      const jobs = specs.map(s => {
         try {
-          return document.fonts.load(`${spec} "${fam}"`);
+          return document.fonts.load(s);
         } catch (e) {
           return Promise.resolve();
         }
-      };
+      });
       try {
-        await Promise.race([
-          Promise.all([load("Do Hyeon", "400 118px"), load("Noto Sans KR", "700 34px")]),
-          new Promise(r => setTimeout(r, 1500))
-        ]);
-        await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 800))]);
+        await Promise.race([Promise.all(jobs), new Promise(r => setTimeout(r, 4000))]);
+        await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1200))]);
       } catch (e) { /* 폰트를 못 불러와도 시스템 폰트로 그립니다 */ }
     }
 
