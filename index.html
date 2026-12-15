@@ -28,7 +28,7 @@
   <!-- 웹폰트 (미니앱처럼 외부 로딩이 막힌 환경에서는 자동으로 시스템 폰트로 대체됩니다) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;500;600;700;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg: #f6f7fb;
@@ -844,7 +844,8 @@
     const CARD_W = 1080;
     const CARD_H = 1350;
     const FONT_DISPLAY = '"Do Hyeon", Pretendard, "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
-    const FONT_TEXT = 'Pretendard, "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+    // 카드 본문은 시스템 한글 폰트를 씁니다(웹폰트는 가중치가 캔버스에 그대로 적용되지 않아 획이 얇게 나옵니다).
+    const FONT_TEXT = '"Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR", sans-serif';
 
     const toastEl = document.getElementById("toast");
     let toastTimer = null;
@@ -1179,10 +1180,7 @@
       const sample = '상위권 건강 루틴! 식단·운동·수면·마음관리까지 아주 탄탄하게 챙기고 계시네요. 2072년 08월 27일 90.7세 +9.5년 sunforme77-alt.github.io/ai-lifeclock';
       const specs = [
         '400 118px "Do Hyeon"',
-        '500 22px "Noto Sans KR"',
-        '600 30px "Noto Sans KR"',
-        '700 34px "Noto Sans KR"',
-        '800 46px "Noto Sans KR"'
+        '400 62px "Do Hyeon"'
       ];
       const jobs = specs.map(s => {
         try {
