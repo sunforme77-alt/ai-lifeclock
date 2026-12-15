@@ -25,6 +25,15 @@
   <meta name="twitter:image" content="https://sunforme77-alt.github.io/ai-lifeclock/og-image.png" />
   <meta name="theme-color" content="#0f172a" />
 
+  <!-- Google 애널리틱스 4 (GA4) 방문자 통계 -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-2L3CFZZPD9"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { dataLayer.push(arguments); }
+    gtag("js", new Date());
+    gtag("config", "G-2L3CFZZPD9");
+  </script>
+
   <!-- 웹폰트 (미니앱처럼 외부 로딩이 막힌 환경에서는 자동으로 시스템 폰트로 대체됩니다) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -434,6 +443,52 @@
       text-align: center;
     }
 
+    /* 개인정보·쿠키 고지 (모든 화면 하단) */
+    .privacy-foot {
+      width: 100%;
+      max-width: 720px;
+      margin: 16px auto calc(26px + env(safe-area-inset-bottom));
+      padding: 0 16px;
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    .privacy-foot summary {
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 11.5px;
+      text-align: center;
+    }
+
+    .privacy-foot summary::-webkit-details-marker { display: none; }
+    .privacy-foot summary:hover { color: var(--text); }
+    .privacy-foot[open] summary { border-color: var(--accent); color: var(--text); }
+
+    .privacy-body {
+      margin-top: 10px;
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface);
+      text-align: left;
+      box-shadow: var(--shadow);
+    }
+
+    .privacy-body p { margin: 0 0 8px; }
+    .privacy-body p:last-child { margin-bottom: 0; }
+    .privacy-body strong { color: var(--text); }
+    .privacy-body a { color: var(--accent); text-decoration: underline; }
+
     .hidden { display: none; }
   </style>
 </head>
@@ -528,6 +583,15 @@
       <p class="disclaimer">* UN·국내 평균 기대수명 통계를 바탕으로 한 참고용 시뮬레이션이며 의학적 진단이 아닙니다.</p>
     </section>
   </div>
+
+  <details class="privacy-foot">
+    <summary>🔒 개인정보·쿠키 고지</summary>
+    <div class="privacy-body">
+      <p><strong>설문 응답은 서버로 전송되지 않습니다.</strong> 나이·습관 답변은 응답 내용을 기억해 다시 열 때 이어서 답할 수 있도록 <strong>이 브라우저(localStorage)에만</strong> 저장되고, 예상 날짜 계산도 브라우저 안에서만 이뤄집니다. 서버에는 아무것도 보내지 않습니다.</p>
+      <p>이 사이트는 방문자 통계를 위해 <strong>Google 애널리틱스 4</strong>(측정 ID G-2L3CFZZPD9)를 사용합니다. Google 애널리틱스는 쿠키를 이용해 방문 수·유입 경로·기기 종류·설문 진행 단계 같은 이용 기록을 수집하며, IP 주소는 익명으로 처리됩니다. 이름·이메일처럼 개인을 알아볼 수 있는 정보는 수집하지 않습니다.</p>
+      <p>통계 수집을 원하지 않으시면 브라우저에서 쿠키를 차단하거나 <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener">Google 애널리틱스 차단 부가기능</a>을 설치하시면 됩니다. Google이 사이트 정보를 사용하는 방법은 <a href="https://policies.google.com/technologies/partner-sites?hl=ko" target="_blank" rel="noopener">Google 파트너 사이트 정책</a>에서 확인하실 수 있습니다.</p>
+    </div>
+  </details>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -644,6 +708,17 @@
     const SHARE_URL = "https://sunforme77-alt.github.io/ai-lifeclock/";
     const SHARE_HOST = "sunforme77-alt.github.io/ai-lifeclock";
 
+    /* ────────────────────────────────────────────────
+       GA4 이벤트: gtag가 없는 환경(피클 미니앱·오프라인)에서는
+       조용히 건너뛰고, 통계 오류가 화면 동작을 막지 않게 합니다.
+       ──────────────────────────────────────────────── */
+    function track(eventName, params) {
+      try {
+        if (typeof window.gtag !== "function") return;
+        window.gtag("event", eventName, params || {});
+      } catch (e) { /* 통계 실패는 무시 */ }
+    }
+
     const screenIntro = document.getElementById("screenIntro");
     const screenQuiz = document.getElementById("screenQuiz");
     const screenLoading = document.getElementById("screenLoading");
@@ -659,6 +734,7 @@
       step = 0;
       showScreen(screenQuiz);
       renderStep();
+      track("quiz_start", { source: "intro" });
     });
 
     document.getElementById("prevBtn").addEventListener("click", () => {
@@ -733,6 +809,7 @@
       setTimeout(() => {
         showScreen(screenResult);
         renderResult();
+        track("quiz_complete", { questions: questions.length });
       }, 900);
     }
 
@@ -826,6 +903,7 @@
         if (sims.has(k)) sims.delete(k); else sims.add(k);
         btn.classList.toggle("on", sims.has(k));
         renderResult();
+        track("habit_toggle", { habit: k, state: sims.has(k) ? "on" : "off" });
       });
     });
 
@@ -836,6 +914,7 @@
       step = 0;
       showScreen(screenQuiz);
       renderStep();
+      track("quiz_start", { source: "retry" });
     });
 
     /* ────────────────────────────────────────────────
@@ -1222,6 +1301,7 @@
           try {
             await navigator.share({ files: [file], title: "AI 라이프클락", text: shareMessage().text });
             showToast("결과 카드를 공유했어요!");
+            track("save_card", { method: "share" });
             return;
           } catch (e) {
             if (e && e.name === "AbortError") return;
@@ -1229,6 +1309,7 @@
         }
         downloadBlob(blob, "AI_라이프클락_결과.png");
         showToast("결과 카드를 저장했어요! 인스타·카톡에 올려 보세요.");
+        track("save_card", { method: "download" });
       } catch (e) {
         showToast("이미지 저장에 실패했어요. 다시 시도해 주세요.");
       } finally {
@@ -1242,12 +1323,14 @@
         try {
           await navigator.share({ title: msg.title, text: msg.text, url: msg.url });
           showToast("공유 창을 열었어요!");
+          track("share_result", { method: "native" });
           return;
         } catch (e) {
           if (e && e.name === "AbortError") return;
         }
       }
       await copyResultText();
+      track("share_result", { method: "copy_text" });
     });
 
     document.getElementById("copyLinkBtn").addEventListener("click", async () => {
@@ -1258,6 +1341,7 @@
         showManualCopy(SHARE_URL);
         showToast("복사가 안 되면 링크를 길게 눌러 복사해 주세요");
       }
+      track("copy_link", { method: ok ? "clipboard" : "manual" });
     });
   </script>
 </body>
