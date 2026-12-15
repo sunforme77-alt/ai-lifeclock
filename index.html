@@ -4,6 +4,31 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>AI 라이프클락 · 20문항 수명 시뮬레이터</title>
+
+  <!-- 링크 미리보기 (카카오톡·인스타·X·페이스북) -->
+  <meta name="description" content="20가지 생활·건강 습관을 체크하면 예상 사망 날짜와 남은 수명을 바로 보여주는 AI 라이프클락. 결과 카드를 이미지로 저장해 친구에게 공유해 보세요." />
+  <link rel="canonical" href="https://sunforme77-alt.github.io/ai-lifeclock/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="AI 라이프클락" />
+  <meta property="og:locale" content="ko_KR" />
+  <meta property="og:title" content="AI 라이프클락 · 나의 예상 사망 날짜와 잔여 수명은?" />
+  <meta property="og:description" content="20문항 1분 체크로 예상 날짜와 남은 시간 확인! 결과 카드를 이미지로 저장해 카카오톡·인스타에 공유할 수 있어요." />
+  <meta property="og:url" content="https://sunforme77-alt.github.io/ai-lifeclock/" />
+  <meta property="og:image" content="https://sunforme77-alt.github.io/ai-lifeclock/og-image.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="AI 라이프클락 — 나의 예상 사망 날짜와 잔여 수명은?" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="AI 라이프클락 · 나의 예상 사망 날짜와 잔여 수명은?" />
+  <meta name="twitter:description" content="20문항 1분 체크로 예상 날짜와 남은 시간 확인! 결과 카드를 이미지로 저장해 공유할 수 있어요." />
+  <meta name="twitter:image" content="https://sunforme77-alt.github.io/ai-lifeclock/og-image.png" />
+  <meta name="theme-color" content="#0f172a" />
+
+  <!-- 웹폰트 (미니앱처럼 외부 로딩이 막힌 환경에서는 자동으로 시스템 폰트로 대체됩니다) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg: #f6f7fb;
@@ -332,6 +357,50 @@
       white-space: nowrap;
     }
 
+    .share-block {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    .share-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .share-row .btn-ghost { flex: 1; }
+    .btn-wide { width: 100%; }
+
+    .btn-primary.busy { opacity: 0.7; pointer-events: none; }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(24px + env(safe-area-inset-bottom));
+      transform: translate(-50%, 14px);
+      max-width: calc(100% - 32px);
+      background: rgba(17, 24, 39, 0.95);
+      color: #ffffff;
+      font-size: 13.5px;
+      font-weight: 700;
+      line-height: 1.4;
+      text-align: center;
+      padding: 12px 18px;
+      border-radius: 999px;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.28);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      z-index: 60;
+    }
+
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (prefers-color-scheme: dark) {
+      .toast { background: #f3f6fc; color: #0c101b; }
+    }
+
     .share-box {
       display: none;
       margin-top: 10px;
@@ -443,9 +512,13 @@
         </button>
       </div>
 
-      <div class="nav-row">
-        <button type="button" class="btn-ghost" id="retryBtn">다시 설문하기</button>
-        <button type="button" class="btn-primary" id="shareBtn" style="flex:1;">공유용 결과 텍스트 보기</button>
+      <div class="share-block">
+        <button type="button" class="btn-primary" id="saveImageBtn">🖼️ 결과 카드 이미지 저장하기</button>
+        <div class="share-row">
+          <button type="button" class="btn-ghost" id="shareBtn">📤 결과 공유하기</button>
+          <button type="button" class="btn-ghost" id="copyLinkBtn">🔗 링크만 복사</button>
+        </div>
+        <button type="button" class="btn-ghost btn-wide" id="retryBtn">다시 설문하기</button>
       </div>
       <div class="share-box" id="shareBox"></div>
 
@@ -455,6 +528,8 @@
       <p class="disclaimer">* UN·국내 평균 기대수명 통계를 바탕으로 한 참고용 시뮬레이션이며 의학적 진단이 아닙니다.</p>
     </section>
   </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
     const questions = [
@@ -563,6 +638,10 @@
     let step = 0;
     let targetEndMs = Date.now();
     let clockTimer = null;
+    let lastComment = "";
+
+    const SHARE_URL = "https://sunforme77-alt.github.io/ai-lifeclock/";
+    const SHARE_HOST = "sunforme77-alt.github.io/ai-lifeclock";
 
     const screenIntro = document.getElementById("screenIntro");
     const screenQuiz = document.getElementById("screenQuiz");
@@ -704,6 +783,7 @@
         comment = "⚠️ 몇 가지 습관만 바꿔도 예상 날짜를 수년 이상 뒤로 늦출 수 있어요. 아래에서 직접 체험해 보세요!";
       }
       document.getElementById("resComment").textContent = comment;
+      lastComment = comment;
 
       tickClock();
       if (clockTimer) clearInterval(clockTimer);
@@ -744,14 +824,425 @@
       renderStep();
     });
 
-    document.getElementById("shareBtn").addEventListener("click", () => {
+    /* ────────────────────────────────────────────────
+       공유 기능: 결과 카드 이미지 · 링크/copy · 토스트
+       ──────────────────────────────────────────────── */
+    const CARD_W = 1080;
+    const CARD_H = 1350;
+    const FONT_DISPLAY = '"Do Hyeon", Pretendard, "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+    const FONT_TEXT = 'Pretendard, "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+
+    const toastEl = document.getElementById("toast");
+    let toastTimer = null;
+    function showToast(msg) {
+      if (!toastEl) return;
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2800);
+    }
+
+    function resultSnapshot() {
       const res = calcResult();
+      const totalAdj = res.adj + res.simBonus;
+      return {
+        date: document.getElementById("resDate").textContent,
+        remain: document.getElementById("resRemainSub").textContent,
+        comment: lastComment,
+        expAge: res.expAge.toFixed(1) + "세",
+        bonus: (totalAdj >= 0 ? "+" : "") + totalAdj.toFixed(1) + "년"
+      };
+    }
+
+    function shareMessage() {
+      const s = resultSnapshot();
+      return {
+        title: "AI 라이프클락 · 20문항 수명 시뮬레이터",
+        text:
+          `[AI 라이프클락 20문항 테스트]\n` +
+          `나의 예상 사망 날짜는 ${s.date}\n` +
+          `${s.remain} · 기대수명 ${s.expAge}\n` +
+          `20문항 1분이면 내 수명 시계를 볼 수 있어요 👇`,
+        url: SHARE_URL
+      };
+    }
+
+    async function copyToClipboard(text) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch (e) { /* 아래 fallback 시도 */ }
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.top = "-1000px";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        const ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        return ok;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function showManualCopy(text) {
       const box = document.getElementById("shareBox");
-      box.textContent =
-        `[AI 라이프클락 20문항 테스트]\n` +
-        `예상 날짜: ${document.getElementById("resDate").textContent}\n` +
-        `(${document.getElementById("resRemainSub").textContent} · 기대수명 ${res.expAge.toFixed(1)}세)`;
+      box.textContent = text;
       box.style.display = "block";
+    }
+
+    async function copyResultText() {
+      const msg = shareMessage();
+      const full = msg.text + "\n" + msg.url;
+      const ok = await copyToClipboard(full);
+      if (ok) {
+        document.getElementById("shareBox").style.display = "none";
+        showToast("결과와 링크가 복사되었어요!");
+      } else {
+        showManualCopy(full);
+        showToast("복사가 안 되면 아래 문구를 길게 눌러 복사해 주세요");
+      }
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.rel = "noopener";
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 4000);
+    }
+
+    /* ── Canvas 결과 카드 ───────────────────────── */
+    function roundRectPath(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function fitFont(ctx, text, family, weight, maxSize, maxWidth, minSize) {
+      let size = maxSize;
+      while (size > minSize) {
+        ctx.font = `${weight} ${size}px ${family}`;
+        if (ctx.measureText(text).width <= maxWidth) break;
+        size -= 2;
+      }
+      return size;
+    }
+
+    function wrapText(ctx, text, maxWidth) {
+      const out = [];
+      String(text).split("\n").forEach(par => {
+        let line = "";
+        Array.from(par).forEach(ch => {
+          if (ctx.measureText(line + ch).width > maxWidth && line.trim()) {
+            const sp = line.lastIndexOf(" ");
+            if (sp > 0) {
+              out.push(line.slice(0, sp));
+              line = line.slice(sp + 1) + ch;
+            } else {
+              out.push(line);
+              line = ch;
+            }
+          } else {
+            line += ch;
+          }
+        });
+        if (line.trim()) out.push(line);
+      });
+      return out;
+    }
+
+    function drawResultCard(canvas) {
+      canvas.width = CARD_W;
+      canvas.height = CARD_H;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      const s = resultSnapshot();
+      const padX = 96;
+      const maxW = CARD_W - padX * 2;
+
+      // 배경: 밤하늘 → 딥네이비 그라데이션
+      const bg = ctx.createLinearGradient(0, 0, CARD_W, CARD_H);
+      bg.addColorStop(0, "#070c18");
+      bg.addColorStop(0.45, "#0e1a33");
+      bg.addColorStop(1, "#1a2a4d");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, CARD_W, CARD_H);
+
+      const glowTop = ctx.createRadialGradient(CARD_W * 0.84, CARD_H * 0.1, 0, CARD_W * 0.84, CARD_H * 0.1, 560);
+      glowTop.addColorStop(0, "rgba(59,130,246,0.34)");
+      glowTop.addColorStop(1, "rgba(59,130,246,0)");
+      ctx.fillStyle = glowTop;
+      ctx.fillRect(0, 0, CARD_W, CARD_H);
+
+      const glowBottom = ctx.createRadialGradient(CARD_W * 0.1, CARD_H * 0.9, 0, CARD_W * 0.1, CARD_H * 0.9, 520);
+      glowBottom.addColorStop(0, "rgba(56,189,248,0.2)");
+      glowBottom.addColorStop(1, "rgba(56,189,248,0)");
+      ctx.fillStyle = glowBottom;
+      ctx.fillRect(0, 0, CARD_W, CARD_H);
+
+      // 라이프클락 다이얼 (장식)
+      const dialX = CARD_W / 2;
+      const dialY = 430;
+      const dialR = 320;
+      ctx.save();
+      for (let i = 0; i < 60; i++) {
+        const ang = (Math.PI * 2 * i) / 60 - Math.PI / 2;
+        const major = i % 5 === 0;
+        const inner = dialR - (major ? 34 : 20);
+        ctx.beginPath();
+        ctx.moveTo(dialX + Math.cos(ang) * inner, dialY + Math.sin(ang) * inner);
+        ctx.lineTo(dialX + Math.cos(ang) * dialR, dialY + Math.sin(ang) * dialR);
+        ctx.strokeStyle = major ? "rgba(147,197,253,0.22)" : "rgba(147,197,253,0.1)";
+        ctx.lineWidth = major ? 4 : 2;
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.arc(dialX, dialY, dialR - 48, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(147,197,253,0.09)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+
+      // 배지
+      ctx.save();
+      ctx.font = `700 24px ${FONT_TEXT}`;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      const badgeText = "AI LIFECLOCK · 20문항 수명 시뮬레이터";
+      const badgeW = ctx.measureText(badgeText).width + 56;
+      roundRectPath(ctx, padX, 96, badgeW, 56, 28);
+      ctx.fillStyle = "rgba(96,165,250,0.16)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(96,165,250,0.4)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = "#93c5fd";
+      ctx.fillText(badgeText, padX + 28, 125);
+      ctx.restore();
+
+      // 타이틀
+      ctx.save();
+      ctx.textAlign = "left";
+      ctx.textBaseline = "alphabetic";
+      ctx.fillStyle = "#f8fafc";
+      const tSize = fitFont(ctx, "AI 라이프클락", FONT_DISPLAY, "400", 62, maxW, 40);
+      ctx.font = `400 ${tSize}px ${FONT_DISPLAY}`;
+      ctx.fillText("AI 라이프클락", padX, 226);
+      ctx.restore();
+
+      // 리드 문구
+      ctx.save();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "alphabetic";
+      ctx.fillStyle = "#a9bad6";
+      ctx.font = `600 32px ${FONT_TEXT}`;
+      ctx.fillText("나의 예상 사망 날짜는", CARD_W / 2, 316);
+      ctx.restore();
+
+      // 큰 날짜
+      ctx.save();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "alphabetic";
+      const dSize = fitFont(ctx, s.date, FONT_DISPLAY, "400", 118, maxW, 60);
+      ctx.font = `400 ${dSize}px ${FONT_DISPLAY}`;
+      ctx.shadowColor = "rgba(96,165,250,0.55)";
+      ctx.shadowBlur = 44;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(s.date, CARD_W / 2, 450);
+      ctx.restore();
+
+      // 남은 수명 pill
+      ctx.save();
+      ctx.font = `700 34px ${FONT_TEXT}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const remainW = Math.min(maxW, ctx.measureText(s.remain).width + 72);
+      const pillX = (CARD_W - remainW) / 2;
+      roundRectPath(ctx, pillX, 500, remainW, 76, 38);
+      ctx.fillStyle = "rgba(56,189,248,0.14)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(56,189,248,0.38)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = "#7dd3fc";
+      ctx.fillText(s.remain, CARD_W / 2, 539);
+      ctx.restore();
+
+      // 구분선
+      ctx.save();
+      ctx.strokeStyle = "rgba(148,163,184,0.22)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(padX, 636);
+      ctx.lineTo(CARD_W - padX, 636);
+      ctx.stroke();
+      ctx.restore();
+
+      // 지표 2칸
+      const gap = 24;
+      const boxW = (maxW - gap) / 2;
+      const stats = [
+        { k: "예상 기대수명", v: s.expAge, color: "#f1f5f9" },
+        { k: "습관 보너스", v: s.bonus, color: "#34d399" }
+      ];
+      stats.forEach((st, i) => {
+        const x = padX + i * (boxW + gap);
+        ctx.save();
+        roundRectPath(ctx, x, 672, boxW, 148, 28);
+        ctx.fillStyle = "rgba(255,255,255,0.055)";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(148,163,184,0.16)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "alphabetic";
+        ctx.font = `600 26px ${FONT_TEXT}`;
+        ctx.fillStyle = "#9fb0ca";
+        ctx.fillText(st.k, x + boxW / 2, 722);
+        ctx.font = `700 46px ${FONT_TEXT}`;
+        ctx.fillStyle = st.color;
+        ctx.fillText(st.v, x + boxW / 2, 782);
+        ctx.restore();
+      });
+
+      // 코멘트 카드
+      ctx.save();
+      const cX = padX;
+      const cY = 856;
+      const cW = maxW;
+      ctx.font = `600 30px ${FONT_TEXT}`;
+      const lines = wrapText(ctx, s.comment, cW - 72).slice(0, 4);
+      const cH = Math.max(148, lines.length * 48 + 76);
+      roundRectPath(ctx, cX, cY, cW, cH, 28);
+      ctx.fillStyle = "rgba(255,255,255,0.07)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(148,163,184,0.18)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = "rgba(96,165,250,0.9)";
+      roundRectPath(ctx, cX, cY + 28, 8, cH - 56, 4);
+      ctx.fill();
+      ctx.textAlign = "left";
+      ctx.textBaseline = "alphabetic";
+      ctx.font = `600 30px ${FONT_TEXT}`;
+      ctx.fillStyle = "#dce6f7";
+      lines.forEach((ln, i) => {
+        ctx.fillText(ln, cX + 44, cY + 74 + i * 48);
+      });
+      ctx.restore();
+
+      // 푸터: 주소 + 안내
+      ctx.save();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "alphabetic";
+      const urlY = cY + cH + 96;
+      ctx.font = `700 30px ${FONT_TEXT}`;
+      ctx.fillStyle = "#8ea3c0";
+      ctx.fillText(SHARE_HOST, CARD_W / 2, urlY);
+      ctx.font = `500 22px ${FONT_TEXT}`;
+      ctx.fillStyle = "#61708c";
+      ctx.fillText("* 통계 기반 건강수명 시뮬레이션 · 의학적 진단이 아닙니다", CARD_W / 2, urlY + 48);
+      ctx.restore();
+    }
+
+    async function waitForFonts() {
+      if (!document.fonts) return;
+      const load = (fam, spec) => {
+        try {
+          return document.fonts.load(`${spec} "${fam}"`);
+        } catch (e) {
+          return Promise.resolve();
+        }
+      };
+      try {
+        await Promise.race([
+          Promise.all([load("Do Hyeon", "400 118px"), load("Noto Sans KR", "700 34px")]),
+          new Promise(r => setTimeout(r, 1500))
+        ]);
+        await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 800))]);
+      } catch (e) { /* 폰트를 못 불러와도 시스템 폰트로 그립니다 */ }
+    }
+
+    async function buildCardBlob() {
+      await waitForFonts();
+      const canvas = document.createElement("canvas");
+      drawResultCard(canvas);
+      return await new Promise(resolve => {
+        if (!canvas.toBlob) { resolve(null); return; }
+        canvas.toBlob(b => resolve(b), "image/png");
+      });
+    }
+
+    document.getElementById("saveImageBtn").addEventListener("click", async (ev) => {
+      const btn = ev.currentTarget;
+      if (btn.classList.contains("busy")) return;
+      btn.classList.add("busy");
+      try {
+        const blob = await buildCardBlob();
+        if (!blob) {
+          showToast("이미지를 만들지 못했어요. 브라우저를 바꿔 다시 시도해 주세요.");
+          return;
+        }
+        const file = new File([blob], "ai-lifeclock-result.png", { type: "image/png" });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({ files: [file], title: "AI 라이프클락", text: shareMessage().text });
+            showToast("결과 카드를 공유했어요!");
+            return;
+          } catch (e) {
+            if (e && e.name === "AbortError") return;
+          }
+        }
+        downloadBlob(blob, "AI_라이프클락_결과.png");
+        showToast("결과 카드를 저장했어요! 인스타·카톡에 올려 보세요.");
+      } catch (e) {
+        showToast("이미지 저장에 실패했어요. 다시 시도해 주세요.");
+      } finally {
+        btn.classList.remove("busy");
+      }
+    });
+
+    document.getElementById("shareBtn").addEventListener("click", async () => {
+      const msg = shareMessage();
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: msg.title, text: msg.text, url: msg.url });
+          showToast("공유 창을 열었어요!");
+          return;
+        } catch (e) {
+          if (e && e.name === "AbortError") return;
+        }
+      }
+      await copyResultText();
+    });
+
+    document.getElementById("copyLinkBtn").addEventListener("click", async () => {
+      const ok = await copyToClipboard(SHARE_URL);
+      if (ok) {
+        showToast("링크가 복사되었어요!");
+      } else {
+        showManualCopy(SHARE_URL);
+        showToast("복사가 안 되면 링크를 길게 눌러 복사해 주세요");
+      }
     });
   </script>
 </body>
