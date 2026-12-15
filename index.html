@@ -124,6 +124,27 @@
       margin: 0 0 20px;
     }
 
+    /* 실시간 방문·참여 카운터 배지 */
+    .live-counter {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin: 0 0 16px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.3;
+      letter-spacing: -0.01em;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+
+    .live-counter.on { opacity: 1; }
+
     .btn-primary {
       width: 100%;
       background: var(--accent);
@@ -424,17 +445,6 @@
       -webkit-user-select: text;
     }
 
-    .monetize-slot {
-      margin-top: 14px;
-      border: 1px dashed var(--border);
-      border-radius: 14px;
-      padding: 12px;
-      font-size: 12px;
-      color: var(--muted);
-      text-align: center;
-      background: var(--surface-2);
-    }
-
     .disclaimer {
       margin-top: 14px;
       font-size: 11px;
@@ -501,6 +511,7 @@
       <p class="sub">
         20가지 생활·건강 습관을 하나씩 체크하면, 예상 날짜와 남은 시간을 실시간 카운트다운으로 보여드려요.
       </p>
+      <p class="live-counter hidden" id="liveCounter"></p>
       <button type="button" class="btn-primary" id="startBtn">20문항 설문 시작하기 (약 1분)</button>
       <p class="disclaimer">* 재미와 건강 관리를 위한 통계 참고용 시뮬레이션이며 의학적 진단이 아닙니다.</p>
     </section>
@@ -577,9 +588,6 @@
       </div>
       <div class="share-box" id="shareBox"></div>
 
-      <div class="monetize-slot">
-        💡 수익화 슬롯 예시: 수면·건강검진·스마트워치·은퇴설계 제휴 카드 또는 애드센스 배너 위치
-      </div>
       <p class="disclaimer">* UN·국내 평균 기대수명 통계를 바탕으로 한 참고용 시뮬레이션이며 의학적 진단이 아닙니다.</p>
     </section>
   </div>
@@ -587,7 +595,8 @@
   <details class="privacy-foot">
     <summary>🔒 개인정보·쿠키 고지</summary>
     <div class="privacy-body">
-      <p><strong>설문 응답은 서버로 전송되지 않습니다.</strong> 나이·습관 답변은 응답 내용을 기억해 다시 열 때 이어서 답할 수 있도록 <strong>이 브라우저(localStorage)에만</strong> 저장되고, 예상 날짜 계산도 브라우저 안에서만 이뤄집니다. 서버에는 아무것도 보내지 않습니다.</p>
+      <p><strong>설문 응답은 서버로 전송되지 않습니다.</strong> 나이·습관 답변은 응답 내용을 기억해 다시 열 때 이어서 답할 수 있도록 <strong>이 브라우저(localStorage)에만</strong> 저장되고, 예상 날짜 계산도 브라우저 안에서만 이뤄집니다. 설문 답변은 서버로 보내지 않습니다.</p>
+      <p>화면의 <strong>누적 방문·테스트 완료 숫자</strong>를 위해 Google Apps Script 서버에 방문·완료 횟수만 익명 숫자로 기록합니다(개인을 알아볼 수 있는 정보 없음).</p>
       <p>이 사이트는 방문자 통계를 위해 <strong>Google 애널리틱스 4</strong>(측정 ID G-2L3CFZZPD9)를 사용합니다. Google 애널리틱스는 쿠키를 이용해 방문 수·유입 경로·기기 종류·설문 진행 단계 같은 이용 기록을 수집하며, IP 주소는 익명으로 처리됩니다. 이름·이메일처럼 개인을 알아볼 수 있는 정보는 수집하지 않습니다.</p>
       <p>통계 수집을 원하지 않으시면 브라우저에서 쿠키를 차단하거나 <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener">Google 애널리틱스 차단 부가기능</a>을 설치하시면 됩니다. Google이 사이트 정보를 사용하는 방법은 <a href="https://policies.google.com/technologies/partner-sites?hl=ko" target="_blank" rel="noopener">Google 파트너 사이트 정책</a>에서 확인하실 수 있습니다.</p>
     </div>
@@ -719,6 +728,55 @@
       } catch (e) { /* 통계 실패는 무시 */ }
     }
 
+    /* ────────────────────────────────────────────────
+       실시간 방문·참여 카운터 (Google Apps Script 웹앱)
+       · 브라우저 세션마다 첫 진입에 visit +1 (sessionStorage 로 중복 방지)
+       · 20문항 완료 시 complete +1
+       · 서버에 닿지 않는 환경(미니앱·오프라인)에서는 배지를 조용히 숨깁니다.
+       ──────────────────────────────────────────────── */
+    const COUNTER_URL = "https://script.google.com/macros/s/AKfycbxH9pMCVDQiuAsLRlH4gW6nvELYSkgQXTwKMGPmOm04frlmAfDKWkbnMxOhAiYo0Rc/exec";
+    const counterEl = document.getElementById("liveCounter");
+    let completionCounted = false;
+
+    function counterRequest(action) {
+      const url = COUNTER_URL + "?action=" + encodeURIComponent(action) + "&nocache=" + Date.now();
+      const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 7000) : null;
+      return fetch(url, { method: "GET", mode: "cors", cache: "no-store", signal: ctrl ? ctrl.signal : undefined })
+        .then(res => res.json())
+        .then(data => { if (timer) clearTimeout(timer); return data; })
+        .catch(err => { if (timer) clearTimeout(timer); throw err; });
+    }
+
+    function renderCounter(data) {
+      if (!counterEl || !data || typeof data.visits !== "number") return;
+      const visits = Math.max(0, Number(data.visits) || 0);
+      const done = Math.max(0, Number(data.completions) || 0);
+      counterEl.textContent = `👥 누적 방문 ${visits.toLocaleString()}명 · 테스트 완료 ${done.toLocaleString()}명`;
+      counterEl.classList.remove("hidden");
+      setTimeout(() => counterEl.classList.add("on"), 30);
+    }
+
+    function initCounter() {
+      let counted = false;
+      try { counted = sessionStorage.getItem("lc_counted") === "1"; } catch (e) { counted = false; }
+      const action = counted ? "get" : "visit";
+      counterRequest(action)
+        .then(data => {
+          renderCounter(data);
+          if (action === "visit") { try { sessionStorage.setItem("lc_counted", "1"); } catch (e) {} }
+        })
+        .catch(() => { /* 통계 서버에 닿지 않으면 배지를 숨긴 채로 둡니다 */ });
+    }
+
+    function countCompletion() {
+      if (completionCounted) return;
+      completionCounted = true;
+      counterRequest("complete").then(renderCounter).catch(() => { /* 실패는 조용히 무시 */ });
+    }
+
+    initCounter();
+
     const screenIntro = document.getElementById("screenIntro");
     const screenQuiz = document.getElementById("screenQuiz");
     const screenLoading = document.getElementById("screenLoading");
@@ -810,6 +868,7 @@
         showScreen(screenResult);
         renderResult();
         track("quiz_complete", { questions: questions.length });
+        countCompletion();
       }, 900);
     }
 
@@ -909,6 +968,7 @@
 
     document.getElementById("retryBtn").addEventListener("click", () => {
       sims.clear();
+      completionCounted = false;
       document.querySelectorAll(".sim-item").forEach(b => b.classList.remove("on"));
       document.getElementById("shareBox").style.display = "none";
       step = 0;
