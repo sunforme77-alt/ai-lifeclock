@@ -1319,18 +1319,18 @@
 
     document.getElementById("shareBtn").addEventListener("click", async () => {
       const msg = shareMessage();
+      // 공유 시도 자체를 기록합니다(OS 공유 시트는 사용자가 닫을 수도 있어 결과를 기다리지 않음).
+      track("share_result", { method: navigator.share ? "native" : "copy_text" });
       if (navigator.share) {
         try {
           await navigator.share({ title: msg.title, text: msg.text, url: msg.url });
           showToast("공유 창을 열었어요!");
-          track("share_result", { method: "native" });
           return;
         } catch (e) {
           if (e && e.name === "AbortError") return;
         }
       }
       await copyResultText();
-      track("share_result", { method: "copy_text" });
     });
 
     document.getElementById("copyLinkBtn").addEventListener("click", async () => {
