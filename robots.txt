@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://sunforme77-alt.github.io/ai-lifeclock/sitemap.xml
